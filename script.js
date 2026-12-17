@@ -2,6 +2,8 @@ const songName = document.getElementById("song-name");
 const bandName = document.getElementById("band-name");
 const song = document.getElementById("audio");
 const cover = document.getElementById("cover");
+const coverPlaceholder = document.getElementById("cover-placeholder");
+const playerMessage = document.getElementById("player-message");
 const play = document.getElementById("play");
 const next = document.getElementById("next");
 const back = document.getElementById("back");
@@ -15,6 +17,7 @@ const volumeBar = document.getElementById("volume-bar");
 const queueCurrent = document.getElementById("queue-current");
 const queueCurrentArtist = document.getElementById("queue-current-artist");
 const queueCurrentCover = document.getElementById("queue-current-cover");
+const queueCurrentPlaceholder = document.getElementById("queue-current-placeholder");
 const queueCurrentDuration = document.getElementById("queue-current-duration");
 const queueList = document.getElementById("queue-list");
 const queueEmpty = document.getElementById("queue-empty");
@@ -61,6 +64,18 @@ let index = 0;
 let shuffleEnabled = false;
 let repeatMode = "off"; // off, all ou one
 let playbackOrder = playlist.map((_, position) => position);
+let playRequest = 0;
+
+function showPlayerMessage(message) {
+  playerMessage.textContent = message;
+}
+
+function updateAvailability() {
+  const unavailable = !playlist[index];
+  [play, back, next, progressBar, shuffleButton, repeatButton].forEach((control) => {
+    control.disabled = unavailable;
+  });
+}
 
 function updatePlaybackModeButtons() {
   shuffleButton.setAttribute("aria-pressed", String(shuffleEnabled));
@@ -120,12 +135,20 @@ function updatePlayButton() {
 
 function playSong() {
   if (!playlist[index]) return;
+  const request = ++playRequest;
+  if (song.error) song.load();
   song.play().catch((error) => {
-    console.warn("Não foi possível reproduzir o áudio.", error);
+    if (request !== playRequest || error.name === "AbortError") return;
+    isPlaying = false;
+    updatePlayButton();
+    showPlayerMessage(error.name === "NotAllowedError"
+      ? "O navegador bloqueou a reprodução. Pressione Reproduzir para tentar novamente."
+      : "Não foi possível reproduzir esta música. Tente novamente ou avance para outra.");
   });
 }
 
 function pauseSong() {
+  playRequest++;
   song.pause();
 }
 
@@ -138,7 +161,25 @@ function playPauseDecider() {
 }
 
 function initializeSong() {
-  if (!playlist[index]) return;
+  playRequest++;
+  updateAvailability();
+  showPlayerMessage("");
+  if (!playlist[index]) {
+    cover.hidden = true;
+    coverPlaceholder.hidden = true;
+    cover.removeAttribute("src");
+    song.removeAttribute("src");
+    song.load();
+    songName.textContent = "Nenhuma música disponível";
+    bandName.textContent = "";
+    progressBar.value = 0;
+    currentTimeDisplay.textContent = "0:00";
+    totalTimeDisplay.textContent = "0:00";
+    renderQueue();
+    return;
+  }
+  cover.hidden = false;
+  coverPlaceholder.hidden = true;
   cover.src = `images/${playlist[index].File}.jpeg`;
   song.src = `songs/${playlist[index].File}.mp3`;
   songName.innerText = playlist[index].songName;
@@ -193,6 +234,7 @@ function getUpcomingPositions() {
 function renderQueue() {
   const current = playlist[index];
   queueCurrentCover.hidden = !current;
+  queueCurrentPlaceholder.hidden = true;
   if (current) {
     queueCurrentCover.src = `images/${current.File}.jpeg`;
   } else {
@@ -208,8 +250,17 @@ function renderQueue() {
     const button = document.createElement("button");
     button.type = "button";
     const image = document.createElement("img");
-    image.src = `images/${track.File}.jpeg`;
     image.alt = "";
+    const placeholder = document.createElement("span");
+    placeholder.className = "queue-cover-placeholder";
+    placeholder.textContent = "♪";
+    placeholder.setAttribute("aria-hidden", "true");
+    placeholder.hidden = true;
+    image.addEventListener("error", () => {
+      image.hidden = true;
+      placeholder.hidden = false;
+    });
+    image.src = `images/${track.File}.jpeg`;
     const info = document.createElement("span");
     info.className = "queue-track-info";
     const title = document.createElement("span");
@@ -222,7 +273,7 @@ function renderQueue() {
     const duration = document.createElement("span");
     duration.className = "queue-duration";
     queueDurationElements.push({ track, element: duration });
-    button.append(image, info, duration);
+    button.append(image, placeholder, info, duration);
     button.addEventListener("click", () => selectSong(position));
     item.appendChild(button);
     queueList.appendChild(item);
@@ -263,13 +314,13 @@ function formatTime(timeInSeconds) {
 
 function updateProgress() {
   currentTimeDisplay.innerText = formatTime(song.currentTime);
-  if (song.duration) {
+  if (Number.isFinite(song.duration) && song.duration > 0) {
     progressBar.value = (song.currentTime / song.duration) * 100;
   }
 }
 
 function jumpTo() {
-  if (song.duration) {
+  if (Number.isFinite(song.duration) && song.duration > 0) {
     const jumpTime = (progressBar.value / 100) * song.duration;
     song.currentTime = jumpTime;
   }
@@ -322,13 +373,41 @@ function updateDuration() {
 song.addEventListener("loadedmetadata", updateDuration);
 song.addEventListener("durationchange", updateDuration);
 
+cover.addEventListener("error", () => {
+  cover.hidden = true;
+  coverPlaceholder.hidden = !playlist[index];
+});
+cover.addEventListener("load", () => {
+  cover.hidden = !playlist[index];
+  coverPlaceholder.hidden = true;
+});
+queueCurrentCover.addEventListener("error", () => {
+  queueCurrentCover.hidden = true;
+  queueCurrentPlaceholder.hidden = !playlist[index];
+});
+queueCurrentCover.addEventListener("load", () => {
+  queueCurrentCover.hidden = !playlist[index];
+  queueCurrentPlaceholder.hidden = true;
+});
+
 song.addEventListener("play", () => {
-  isPlaying = true;
+  isPlaying = !song.paused;
   updatePlayButton();
 });
 song.addEventListener("pause", () => {
+  isPlaying = !song.paused;
+  updatePlayButton();
+});
+song.addEventListener("playing", () => {
+  isPlaying = !song.paused;
+  updatePlayButton();
+  showPlayerMessage("");
+});
+song.addEventListener("error", () => {
+  if (!song.error || !playlist[index]) return;
   isPlaying = false;
   updatePlayButton();
+  showPlayerMessage("Não foi possível carregar esta música. Tente novamente ou avance para outra.");
 });
 song.addEventListener("ended", handleSongEnded);
 
@@ -336,6 +415,7 @@ song.addEventListener("timeupdate", updateProgress);
 progressBar.addEventListener("input", jumpTo);
 
 initializeSong();
+updatePlayButton();
 updatePlaybackModeButtons();
 
 play.addEventListener("click", playPauseDecider);

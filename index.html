@@ -18,15 +18,17 @@
     <main class="player-layout">
     <div class="music-container">
 
-      <img id="cover" alt="Disc Cover." />
+      <img id="cover" alt="Capa da música atual" hidden />
+      <div id="cover-placeholder" class="cover-placeholder" hidden>Capa indisponível</div>
       <audio id="audio"></audio>
+      <p id="player-message" role="status" aria-live="polite"></p>
 
       <div id="below-cover">
         <div id="song-info">
           <div id="song-name">Nome da musica</div>
           <div id="band-name" class="light-color">Nome do cantor</div>
         </div>
-        <button id="like" class="button light-color">
+        <button id="like" class="button light-color" type="button" aria-label="Curtir música">
           <i class="bi bi-heart-fill"></i>
         </button>
       </div>
@@ -34,16 +36,16 @@
       <div class="progress-container">
         <span id="current-time" class="time light-color">0:00</span>
         
-        <input type="range" id="progress-bar" min="0" max="100" value="0" step="1" />
+        <input type="range" id="progress-bar" min="0" max="100" value="0" step="1" aria-label="Progresso da música" />
         
         <span id="total-time" class="time light-color">0:00</span>
       
         <!-- Novo Controlador de Volume -->
         <div id="volume-container">
-          <button id="volume-icon" class="button light-color">
+          <button id="volume-icon" class="button light-color" type="button" aria-label="Silenciar ou restaurar volume">
             <i class="bi bi-volume-up-fill"></i>
           </button>
-          <input type="range" id="volume-bar" min="0" max="1" value="1" step="0.01" />
+          <input type="range" id="volume-bar" min="0" max="1" value="1" step="0.01" aria-label="Volume" />
         </div>
       </div>
 
@@ -51,13 +53,13 @@
         <button id="shuffle" class="button" type="button" aria-label="Ordem aleatória" aria-pressed="false" title="Ativar ordem aleatória">
           <i class="bi bi-shuffle"></i>
         </button>
-        <button id="back" class="button button-navigate">
+        <button id="back" class="button button-navigate" type="button" aria-label="Música anterior">
           <i class="bi bi-caret-left-fill"></i>
         </button>
-        <button id="play" class="button button-biggest">
+        <button id="play" class="button button-biggest" type="button" aria-label="Reproduzir">
           <i class="bi bi-play-circle-fill"></i>
         </button>
-        <button id="next" class="button button-navigate">
+        <button id="next" class="button button-navigate" type="button" aria-label="Próxima música">
           <i class="bi bi-caret-right-fill"></i>
         </button>
         <button id="repeat" class="button" type="button" aria-label="Repetição desativada" aria-pressed="false" title="Ativar repetição da playlist">
@@ -70,6 +72,7 @@
           <h2 id="queue-title">Fila de reprodução</h2>
           <div class="queue-current-row">
             <img id="queue-current-cover" alt="" hidden />
+            <span id="queue-current-placeholder" class="queue-cover-placeholder" aria-hidden="true" hidden>♪</span>
             <div class="queue-track-info" aria-live="polite">
               <span class="queue-status">Música atual</span>
               <span id="queue-current" class="queue-track-title"></span>
