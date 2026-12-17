@@ -1,13 +1,27 @@
 body {
   background-image: linear-gradient(rgb(75, 114, 93), rgb(111, 156, 126));
-  height: 100vh;
+  min-height: 100vh;
   margin: 0; /* Remove a margem padrão do navegador */
   color: white;
   font-family: sans-serif;
-  display: flex;
-  flex-direction: column;
+  background-attachment: fixed;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+.site-header {
+  padding: 20px 30px;
+}
+
+.player-layout {
+  width: min(100% - 3rem, 950px);
+  margin: 1rem auto 3rem;
+  display: grid;
+  grid-template-columns: minmax(0, 450px) minmax(0, 1fr);
   align-items: center;
-  justify-content: center; /* Centraliza todo o conteúdo verticalmente no meio da tela */
+  gap: clamp(2rem, 5vw, 4rem);
 }
 
 button {
@@ -46,16 +60,111 @@ button {
 }
 
 #cover {
-  width: 450px;
+  width: 100%;
+  max-width: 450px;
+}
+
+.music-container {
+  min-width: 0;
+}
+
+#playback-queue {
+  min-width: 0;
+  padding: 1.5rem;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 16px;
+  background: rgba(24, 53, 39, 0.55);
+}
+
+#queue-title {
+  margin: 0 0 1.25rem;
+  font-size: 1.5rem;
+}
+
+.queue-current-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+#queue-current-cover {
+  width: 48px;
+  height: 48px;
+  object-fit: cover;
+  border-radius: 6px;
+}
+
+#queue-current {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+#playback-queue h3 {
+  margin: 1.5rem 0 0.5rem;
+  font-size: 1rem;
+}
+
+#queue-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+#queue-list button {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem;
+  width: 100%;
+  border-radius: 10px;
+  text-align: left;
+  font: inherit;
+  overflow-wrap: anywhere;
+}
+
+#queue-list button:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+#queue-list img {
+  width: 48px;
+  height: 48px;
+  object-fit: cover;
+  flex-shrink: 0;
+  border-radius: 6px;
+}
+
+#queue-list button:focus-visible {
+  outline: 2px solid white;
 }
 
 #playlist-tittle {
-  position: absolute;
-  top: 20px;
-  left: 30px;
   margin: 0;
   font-size: 2.5em; /* Aumenta o tamanho da fonte */
   font-weight: bold;
+}
+
+@media (max-width: 760px) {
+  .site-header {
+    padding: 16px;
+  }
+
+  .player-layout {
+    width: min(100% - 2rem, 450px);
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+  }
+
+  #button-container {
+    margin-top: 2rem;
+  }
+
+  #playback-queue {
+    padding: 1rem;
+  }
 }
 
 #song-name {

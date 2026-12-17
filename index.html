@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="pt-BR">
   <head>
     <title>Songvibe</title>
     <meta charset="UTF-8" />
@@ -12,8 +12,11 @@
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
+    <header class="site-header">
+      <h1 id="playlist-tittle">Songvibe</h1>
+    </header>
+    <main class="player-layout">
     <div class="music-container">
-      <h4 id="playlist-tittle">Songvibe</h4>
 
       <img id="cover" alt="Disc Cover." />
       <audio id="audio"></audio>
@@ -62,6 +65,17 @@
         </button>
       </div>
     </div>
+      <section id="playback-queue" aria-labelledby="queue-title">
+        <h2 id="queue-title">Fila de reprodução</h2>
+        <div class="queue-current-row">
+          <img id="queue-current-cover" alt="" hidden />
+          <p id="queue-current" aria-live="polite"></p>
+        </div>
+        <h3>Próximas músicas</h3>
+        <ol id="queue-list"></ol>
+        <p id="queue-empty" hidden>Fim da sequência. Ao avançar, a playlist reinicia.</p>
+      </section>
+    </main>
     <script src="script.js"></script>
   </body>
 </html>

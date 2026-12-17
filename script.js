@@ -10,6 +10,10 @@ const currentTimeDisplay = document.getElementById("current-time");
 const totalTimeDisplay = document.getElementById("total-time");
 const volumeIcon = document.getElementById("volume-icon");
 const volumeBar = document.getElementById("volume-bar");
+const queueCurrent = document.getElementById("queue-current");
+const queueCurrentCover = document.getElementById("queue-current-cover");
+const queueList = document.getElementById("queue-list");
+const queueEmpty = document.getElementById("queue-empty");
 let currentVolume = 1; // Memória para restaurar o volume ao desmutar
 
 const theWayIAre = {
@@ -34,18 +38,22 @@ let isPlaying = false;
 const playlist = [theWayIAre, becauseOfYou, tokyoRevengers];
 let index = 0;
 
+function updatePlayButton() {
+  const icon = play.querySelector(".bi");
+  icon.classList.toggle("bi-play-circle-fill", !isPlaying);
+  icon.classList.toggle("bi-pause-circle-fill", isPlaying);
+  play.setAttribute("aria-label", isPlaying ? "Pausar" : "Reproduzir");
+}
+
 function playSong() {
-  play.querySelector(".bi").classList.remove("bi-play-circle-fill");
-  play.querySelector(".bi").classList.add("bi-pause-circle-fill");
-  song.play();
-  isPlaying = true;
+  if (!playlist[index]) return;
+  song.play().catch((error) => {
+    console.warn("Não foi possível reproduzir o áudio.", error);
+  });
 }
 
 function pauseSong() {
-  play.querySelector(".bi").classList.add("bi-play-circle-fill");
-  play.querySelector(".bi").classList.remove("bi-pause-circle-fill");
   song.pause();
-  isPlaying = false;
 }
 
 function playPauseDecider() {
@@ -57,32 +65,62 @@ function playPauseDecider() {
 }
 
 function initializeSong() {
+  if (!playlist[index]) return;
   cover.src = `images/${playlist[index].File}.jpeg`;
   song.src = `songs/${playlist[index].File}.mp3`;
   songName.innerText = playlist[index].songName;
   bandName.innerText = playlist[index].bandName;
   progressBar.value = 0;
   currentTimeDisplay.innerText = "0:00";
+  totalTimeDisplay.innerText = "0:00";
+  renderQueue();
+}
+
+function selectSong(destination) {
+  if (!Number.isInteger(destination) || !playlist[destination]) return;
+  index = destination;
+  initializeSong();
+  playSong();
 }
 
 function backSong() {
-  if (index === 0) {
-    index = playlist.length - 1;
-  } else {
-    index -= 1;
-  }
-  initializeSong();
-  playSong();
+  if (!playlist.length) return;
+  selectSong((index - 1 + playlist.length) % playlist.length);
 }
 
 function nextSong() {
-  if (index === playlist.length - 1) {
-    index = 0;
+  if (!playlist.length) return;
+  selectSong((index + 1) % playlist.length);
+}
+
+function renderQueue() {
+  const current = playlist[index];
+  queueCurrentCover.hidden = !current;
+  if (current) {
+    queueCurrentCover.src = `images/${current.File}.jpeg`;
   } else {
-    index += 1;
+    queueCurrentCover.removeAttribute("src");
   }
-  initializeSong();
-  playSong();
+  queueCurrent.textContent = current
+    ? `Música atual: ${current.songName} — ${current.bandName}`
+    : "Nenhuma música selecionada.";
+  queueList.replaceChildren();
+  playlist.forEach((track, position) => {
+    if (position <= index) return;
+    const item = document.createElement("li");
+    const button = document.createElement("button");
+    button.type = "button";
+    const image = document.createElement("img");
+    image.src = `images/${track.File}.jpeg`;
+    image.alt = "";
+    const label = document.createElement("span");
+    label.textContent = `${track.songName} — ${track.bandName}`;
+    button.append(image, label);
+    button.addEventListener("click", () => selectSong(position));
+    item.appendChild(button);
+    queueList.appendChild(item);
+  });
+  queueEmpty.hidden = queueList.children.length > 0;
 }
 
 function formatTime(timeInSeconds) {
@@ -146,6 +184,14 @@ song.addEventListener("loadedmetadata", () => {
   totalTimeDisplay.innerText = formatTime(song.duration);
 });
 
+song.addEventListener("play", () => {
+  isPlaying = true;
+  updatePlayButton();
+});
+song.addEventListener("pause", () => {
+  isPlaying = false;
+  updatePlayButton();
+});
 // Passa para a próxima música automaticamente quando a atual acaba
 song.addEventListener("ended", nextSong);
 
