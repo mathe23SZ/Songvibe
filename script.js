@@ -11,9 +11,16 @@ const totalTimeDisplay = document.getElementById("total-time");
 const volumeIcon = document.getElementById("volume-icon");
 const volumeBar = document.getElementById("volume-bar");
 const queueCurrent = document.getElementById("queue-current");
+const queueCurrentArtist = document.getElementById("queue-current-artist");
 const queueCurrentCover = document.getElementById("queue-current-cover");
+const queueCurrentDuration = document.getElementById("queue-current-duration");
 const queueList = document.getElementById("queue-list");
 const queueEmpty = document.getElementById("queue-empty");
+const queueToggle = document.getElementById("queue-toggle");
+const queuePanel = document.getElementById("playback-queue");
+const playerLayout = document.querySelector(".player-layout");
+const trackDurations = new Map();
+const queueDurationElements = [];
 let currentVolume = 1; // Memória para restaurar o volume ao desmutar
 
 const theWayIAre = {
@@ -34,9 +41,29 @@ const tokyoRevengers = {
   File: "Tokyo Revengers",
 };
 
+const scarTissue = {
+  songName: "Scar Tissue",
+  bandName: "Red Hot Chili Peppers",
+  File: "Scar Tissue",
+};
+
+const backTogether = {
+  songName: "Back Together",
+  bandName: "Massane",
+  File: "Back Together",
+};
+
 let isPlaying = false;
-const playlist = [theWayIAre, becauseOfYou, tokyoRevengers];
+const playlist = [theWayIAre, becauseOfYou, tokyoRevengers, scarTissue, backTogether];
 let index = 0;
+
+function toggleQueue() {
+  const willOpen = queuePanel.hidden;
+  queuePanel.hidden = !willOpen;
+  queueToggle.setAttribute("aria-expanded", String(willOpen));
+  queueToggle.textContent = willOpen ? "Ocultar fila" : "Mostrar fila";
+  playerLayout.classList.toggle("queue-closed", !willOpen);
+}
 
 function updatePlayButton() {
   const icon = play.querySelector(".bi");
@@ -101,10 +128,10 @@ function renderQueue() {
   } else {
     queueCurrentCover.removeAttribute("src");
   }
-  queueCurrent.textContent = current
-    ? `Música atual: ${current.songName} — ${current.bandName}`
-    : "Nenhuma música selecionada.";
+  queueCurrent.textContent = current ? current.songName : "Nenhuma música selecionada.";
+  queueCurrentArtist.textContent = current ? current.bandName : "";
   queueList.replaceChildren();
+  queueDurationElements.length = 0;
   playlist.forEach((track, position) => {
     if (position <= index) return;
     const item = document.createElement("li");
@@ -113,18 +140,45 @@ function renderQueue() {
     const image = document.createElement("img");
     image.src = `images/${track.File}.jpeg`;
     image.alt = "";
-    const label = document.createElement("span");
-    label.textContent = `${track.songName} — ${track.bandName}`;
-    button.append(image, label);
+    const info = document.createElement("span");
+    info.className = "queue-track-info";
+    const title = document.createElement("span");
+    title.className = "queue-track-title";
+    title.textContent = track.songName;
+    const artist = document.createElement("span");
+    artist.className = "queue-track-artist";
+    artist.textContent = track.bandName;
+    info.append(title, artist);
+    const duration = document.createElement("span");
+    duration.className = "queue-duration";
+    queueDurationElements.push({ track, element: duration });
+    button.append(image, info, duration);
     button.addEventListener("click", () => selectSong(position));
     item.appendChild(button);
     queueList.appendChild(item);
   });
   queueEmpty.hidden = queueList.children.length > 0;
+  updateQueueDurations();
+}
+
+function updateQueueDurations() {
+  function showDuration(element, track) {
+    const duration = trackDurations.get(track);
+    element.hidden = duration === undefined;
+    element.textContent = duration === undefined ? "" : formatTime(duration);
+    if (duration !== undefined) {
+      element.setAttribute("aria-label", `Duração: ${formatTime(duration)}`);
+    } else {
+      element.removeAttribute("aria-label");
+    }
+  }
+
+  showDuration(queueCurrentDuration, playlist[index]);
+  queueDurationElements.forEach(({ track, element }) => showDuration(element, track));
 }
 
 function formatTime(timeInSeconds) {
-  if (isNaN(timeInSeconds)) return "0:00";
+  if (!Number.isFinite(timeInSeconds) || timeInSeconds < 0) return "0:00";
   const minutes = Math.floor(timeInSeconds / 60);
   const seconds = Math.floor(timeInSeconds % 60);
   return `${minutes}:${seconds.toString().padStart(2, "0")}`;
@@ -180,9 +234,16 @@ function updateVolumeIcon() {
   }
 }
 
-song.addEventListener("loadedmetadata", () => {
+function updateDuration() {
   totalTimeDisplay.innerText = formatTime(song.duration);
-});
+  if (playlist[index] && Number.isFinite(song.duration) && song.duration > 0) {
+    trackDurations.set(playlist[index], song.duration);
+    updateQueueDurations();
+  }
+}
+
+song.addEventListener("loadedmetadata", updateDuration);
+song.addEventListener("durationchange", updateDuration);
 
 song.addEventListener("play", () => {
   isPlaying = true;
@@ -205,3 +266,4 @@ back.addEventListener("click", backSong);
 next.addEventListener("click", nextSong);
 volumeBar.addEventListener("input", updateVolume);
 volumeIcon.addEventListener("click", toggleMute);
+queueToggle.addEventListener("click", toggleQueue);

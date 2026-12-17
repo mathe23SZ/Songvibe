@@ -14,6 +14,9 @@
   <body>
     <header class="site-header">
       <h1 id="playlist-tittle">Songvibe</h1>
+      <button id="queue-toggle" type="button" aria-controls="playback-queue" aria-expanded="true">
+        Ocultar fila
+      </button>
     </header>
     <main class="player-layout">
     <div class="music-container">
@@ -69,7 +72,12 @@
         <h2 id="queue-title">Fila de reprodução</h2>
         <div class="queue-current-row">
           <img id="queue-current-cover" alt="" hidden />
-          <p id="queue-current" aria-live="polite"></p>
+          <div class="queue-track-info" aria-live="polite">
+            <span class="queue-status">Música atual</span>
+            <span id="queue-current" class="queue-track-title"></span>
+            <span id="queue-current-artist" class="queue-track-artist"></span>
+          </div>
+          <span id="queue-current-duration" class="queue-duration" hidden></span>
         </div>
         <h3>Próximas músicas</h3>
         <ol id="queue-list"></ol>
