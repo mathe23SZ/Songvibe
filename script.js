@@ -5,6 +5,8 @@ const cover = document.getElementById("cover");
 const play = document.getElementById("play");
 const next = document.getElementById("next");
 const back = document.getElementById("back");
+const shuffleButton = document.getElementById("shuffle");
+const repeatButton = document.getElementById("repeat");
 const progressBar = document.getElementById("progress-bar");
 const currentTimeDisplay = document.getElementById("current-time");
 const totalTimeDisplay = document.getElementById("total-time");
@@ -56,6 +58,50 @@ const backTogether = {
 let isPlaying = false;
 const playlist = [theWayIAre, becauseOfYou, tokyoRevengers, scarTissue, backTogether];
 let index = 0;
+let shuffleEnabled = false;
+let repeatMode = "off"; // off, all ou one
+let playbackOrder = playlist.map((_, position) => position);
+
+function updatePlaybackModeButtons() {
+  shuffleButton.setAttribute("aria-pressed", String(shuffleEnabled));
+  shuffleButton.title = shuffleEnabled ? "Desativar ordem aleatória" : "Ativar ordem aleatória";
+
+  const repeatIcon = repeatButton.querySelector("i");
+  repeatIcon.classList.toggle("bi-repeat", repeatMode !== "one");
+  repeatIcon.classList.toggle("bi-repeat-1", repeatMode === "one");
+  repeatButton.setAttribute("aria-pressed", String(repeatMode !== "off"));
+  repeatButton.setAttribute("aria-label", `Repetição: ${{
+    off: "desativada",
+    all: "playlist",
+    one: "música atual",
+  }[repeatMode]}`);
+  repeatButton.title = {
+    off: "Ativar repetição da playlist",
+    all: "Repetir música atual",
+    one: "Desativar repetição",
+  }[repeatMode];
+}
+
+function toggleShuffle() {
+  shuffleEnabled = !shuffleEnabled;
+  playbackOrder = playlist.map((_, position) => position);
+  if (shuffleEnabled && playlist[index]) {
+    const remaining = playbackOrder.filter((position) => position !== index);
+    for (let i = remaining.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [remaining[i], remaining[j]] = [remaining[j], remaining[i]];
+    }
+    playbackOrder = [index, ...remaining];
+  }
+  updatePlaybackModeButtons();
+  renderQueue();
+}
+
+function cycleRepeat() {
+  repeatMode = { off: "all", all: "one", one: "off" }[repeatMode];
+  updatePlaybackModeButtons();
+  renderQueue();
+}
 
 function toggleQueue() {
   const willOpen = queuePanel.hidden;
@@ -111,13 +157,37 @@ function selectSong(destination) {
 }
 
 function backSong() {
-  if (!playlist.length) return;
-  selectSong((index - 1 + playlist.length) % playlist.length);
+  const position = playbackOrder.indexOf(index);
+  if (position < 0) return;
+  selectSong(playbackOrder[(position - 1 + playbackOrder.length) % playbackOrder.length]);
 }
 
 function nextSong() {
-  if (!playlist.length) return;
-  selectSong((index + 1) % playlist.length);
+  const position = playbackOrder.indexOf(index);
+  if (position < 0) return;
+  selectSong(playbackOrder[(position + 1) % playbackOrder.length]);
+}
+
+function handleSongEnded() {
+  if (repeatMode === "one") {
+    song.currentTime = 0;
+    playSong();
+    return;
+  }
+  if (repeatMode === "off" && playbackOrder.indexOf(index) === playbackOrder.length - 1) {
+    isPlaying = false;
+    updatePlayButton();
+    return;
+  }
+  nextSong();
+}
+
+function getUpcomingPositions() {
+  const position = playbackOrder.indexOf(index);
+  if (position < 0 || repeatMode === "one") return [];
+  const upcoming = playbackOrder.slice(position + 1);
+  if (repeatMode === "all") upcoming.push(...playbackOrder.slice(0, position));
+  return upcoming;
 }
 
 function renderQueue() {
@@ -132,8 +202,8 @@ function renderQueue() {
   queueCurrentArtist.textContent = current ? current.bandName : "";
   queueList.replaceChildren();
   queueDurationElements.length = 0;
-  playlist.forEach((track, position) => {
-    if (position <= index) return;
+  getUpcomingPositions().forEach((position) => {
+    const track = playlist[position];
     const item = document.createElement("li");
     const button = document.createElement("button");
     button.type = "button";
@@ -158,6 +228,13 @@ function renderQueue() {
     queueList.appendChild(item);
   });
   queueEmpty.hidden = queueList.children.length > 0;
+  queueEmpty.textContent = !current
+    ? "Nenhuma música disponível."
+    : repeatMode === "one"
+      ? "A música atual será repetida."
+      : repeatMode === "all"
+        ? "A música atual será repetida."
+        : "Fim da sequência.";
   updateQueueDurations();
 }
 
@@ -253,13 +330,13 @@ song.addEventListener("pause", () => {
   isPlaying = false;
   updatePlayButton();
 });
-// Passa para a próxima música automaticamente quando a atual acaba
-song.addEventListener("ended", nextSong);
+song.addEventListener("ended", handleSongEnded);
 
 song.addEventListener("timeupdate", updateProgress);
 progressBar.addEventListener("input", jumpTo);
 
 initializeSong();
+updatePlaybackModeButtons();
 
 play.addEventListener("click", playPauseDecider);
 back.addEventListener("click", backSong);
@@ -267,3 +344,5 @@ next.addEventListener("click", nextSong);
 volumeBar.addEventListener("input", updateVolume);
 volumeIcon.addEventListener("click", toggleMute);
 queueToggle.addEventListener("click", toggleQueue);
+shuffleButton.addEventListener("click", toggleShuffle);
+repeatButton.addEventListener("click", cycleRepeat);

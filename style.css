@@ -13,18 +13,17 @@ body {
 
 .site-header {
   padding: 20px 30px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
 }
 
 #queue-toggle {
-  padding: 0.65rem 1rem;
+  display: block;
+  margin: 0.75rem 0 0 auto;
+  padding: 0.45rem 0.85rem;
   border: 1px solid rgba(255, 255, 255, 0.65);
   border-radius: 999px;
   background: rgba(24, 53, 39, 0.55);
   font: inherit;
+  font-size: 0.875rem;
 }
 
 #queue-toggle:hover {
@@ -48,6 +47,11 @@ body {
 .player-layout.queue-closed {
   grid-template-columns: minmax(0, 450px);
   justify-content: center;
+  gap: 1rem;
+}
+
+.queue-area {
+  min-width: 0;
 }
 
 button {
@@ -83,6 +87,19 @@ button {
 
 .button-biggest {
   font-size: 3.5em;
+}
+
+#shuffle[aria-pressed="true"],
+#repeat[aria-pressed="true"] {
+  color: #fff;
+  background: rgba(24, 53, 39, 0.65);
+  border-radius: 50%;
+}
+
+#shuffle:focus-visible,
+#repeat:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 3px;
 }
 
 #cover {
@@ -169,6 +186,8 @@ button {
   list-style: none;
   margin: 0;
   padding: 0;
+  max-height: min(50vh, 26rem);
+  overflow-y: auto;
 }
 
 #queue-list button {
@@ -197,6 +216,7 @@ button {
 
 #queue-list button:focus-visible {
   outline: 2px solid white;
+  outline-offset: -2px;
 }
 
 #playlist-tittle {
@@ -253,6 +273,7 @@ button {
   -webkit-appearance: none;
   appearance: none;
   flex: 1; 
+  min-width: 0;
   margin: 0 15px; 
   height: 6px;
   background-color: rgb(193, 196, 197);
@@ -310,10 +331,19 @@ button {
 }
 
 /* Quando o mouse passa no container, a barra aparece */
-#volume-container:hover #volume-bar {
+#volume-container:hover #volume-bar,
+#volume-container:focus-within #volume-bar {
   width: 80px;
   opacity: 1;
   margin-left: 10px;
+}
+
+@media (hover: none) {
+  #volume-bar {
+    width: 60px;
+    opacity: 1;
+    margin-left: 5px;
+  }
 }
 
 #volume-bar::-webkit-slider-thumb {
